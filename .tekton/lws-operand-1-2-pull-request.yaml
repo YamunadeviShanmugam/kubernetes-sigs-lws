@@ -4,14 +4,15 @@ metadata:
   annotations:
     build.appstudio.openshift.io/repo: https://github.com/openshift/kubernetes-sigs-lws?rev={{revision}}
     build.appstudio.redhat.com/commit_sha: '{{revision}}'
+    build.appstudio.redhat.com/pull_request_number: '{{pull_request_number}}'
     build.appstudio.redhat.com/target_branch: '{{target_branch}}'
-    pipelinesascode.tekton.dev/cancel-in-progress: "false"
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
     pipelinesascode.tekton.dev/max-keep-runs: "3"
     pipelinesascode.tekton.dev/on-cel-expression: |
-      event == "push" 
-      && target_branch == "main" 
+      event == "pull_request" 
+      && target_branch == "release-1.0.0" 
       && (
-      ".tekton/lws-operand-main-push.yaml".pathChanged() 
+      ".tekton/lws-operand-1-2-pull-request.yaml".pathChanged() 
       || "api/***".pathChanged() 
       || "client-go/***".pathChanged()
       || "cmd/***".pathChanged() 
@@ -25,10 +26,10 @@ metadata:
       || "Makefile-ocp.mk".pathChanged()
       )
   labels:
-    appstudio.openshift.io/application: lws-operator-main
-    appstudio.openshift.io/component: lws-operand-main
+    appstudio.openshift.io/application: lws-operator-1-2
+    appstudio.openshift.io/component: lws-operand-1-2
     pipelines.appstudio.openshift.io/type: build
-  name: lws-operand-main-on-push
+  name: lws-operand-1-2-on-pull-request
   namespace: jobset-lws-pipeline-tenant
 spec:
   params:
@@ -37,7 +38,9 @@ spec:
     - name: revision
       value: '{{revision}}'
     - name: output-image
-      value: quay.io/redhat-user-workloads/jobset-lws-pipeline-tenant/lws-main/lws-main:{{revision}}
+      value: quay.io/redhat-user-workloads/jobset-lws-pipeline-tenant/lws-1-2/lws-1-2:on-pr-{{revision}}
+    - name: image-expires-after
+      value: 5d
     - name: build-platforms
       value:
         - linux/x86_64
@@ -137,6 +140,9 @@ spec:
         type: string
       - default:
           - linux/x86_64
+          - linux/arm64
+          - linux/ppc64le
+          - linux/s390x
         description: List of platforms to build the container images on. The available set of values is determined by the configuration of the multi-platform-controller.
         name: build-platforms
         type: array
@@ -574,7 +580,7 @@ spec:
       - name: netrc
         optional: true
   taskRunTemplate:
-    serviceAccountName: build-pipeline-lws-operand-main
+    serviceAccountName: build-pipeline-lws-operand-1-2
   workspaces:
     - name: git-auth
       secret:
